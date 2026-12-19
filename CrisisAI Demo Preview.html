@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CrisisAI – Demo Preview</title>
+<meta name="claude:search" content="Demo preview of CrisisAI, a crisis management dashboard. Shows sample incident statistics, a severity breakdown, a searchable incident queue and a form to report incidents, all running on sample data in the browser. Dark control-room style, similar to an incident-response or emergency operations dashboard.">
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d9e0e6;--accent:#0b6e8a;--low:#3f8f5b;--med:#b58100;--high:#c4571a;--crit:#c42b3a;--demo:#7a4fd6;
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1117;--panel:#141c25;--ink:#e6edf3;--mute:#8b9aa8;--line:#243140;--accent:#4cc3e0;--low:#4cb27a;--med:#e0b341;--high:#f08a4b;--crit:#ff5c6c;--demo:#a98bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1117;--panel:#141c25;--ink:#e6edf3;--mute:#8b9aa8;--line:#243140;--accent:#4cc3e0;--low:#4cb27a;--med:#e0b341;--high:#f08a4b;--crit:#ff5c6c;--demo:#a98bff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.demo{background:var(--demo);color:#fff;text-align:center;padding:6px 12px;font-size:13px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;padding:20px 24px 8px;max-width:1100px;margin:0 auto}
+h1{font-size:22px;margin:0;letter-spacing:.2px}h2{font-size:16px;margin:0 0 12px}
+header p{margin:0;color:var(--mute)}
+main{max-width:1100px;margin:0 auto;padding:8px 24px 40px;display:grid;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.stat b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.stat span{color:var(--mute);font-size:13px}
+.stat.crit b{color:var(--crit)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.bar{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:6px 0 12px;background:var(--line)}
+.bar i{display:block}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}
+.key em{font-style:normal}.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+input,textarea{width:100%}textarea{min-height:80px;resize:vertical}
+.tools input{flex:1;min-width:160px;width:auto}
+button{cursor:pointer;background:var(--accent);color:#06222b;border-color:transparent;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:400}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.sev{font-weight:600;border-left:4px solid;padding-left:8px}
+.sev.low{border-color:var(--low)}.sev.medium{border-color:var(--med)}.sev.high{border-color:var(--high)}.sev.critical{border-color:var(--crit)}
+form{display:grid;gap:8px}
+label{font-size:13px;color:var(--mute)}
+.analysis{border-left:4px solid var(--demo);padding-left:12px}
+.analysis ol{margin:6px 0 0 18px;padding:0}
+.alert{color:var(--crit);font-weight:600}
+.note{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="demo">Demo mode: all data and AI output below is sample content generated in your browser. Nothing here is live.</div>
+<header>
+  <div><h1>CrisisAI</h1><p>Incident dashboard preview</p></div>
+  <p class="note">Sample data</p>
+</header>
+<main>
+  <section class="stats" id="stats" aria-label="Incident totals"></section>
+  <section class="panel">
+    <h2>Severity distribution</h2>
+    <div class="bar" id="bar" role="img" aria-label="Severity distribution bar"></div>
+    <div class="key" id="key"></div>
+  </section>
+  <div class="cols">
+    <section class="panel">
+      <h2>Incident queue</h2>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search by title" aria-label="Search incidents">
+        <select id="st" aria-label="Filter by status"><option value="">All statuses</option><option>open</option><option>investigating</option><option>resolved</option></select>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Incident</th><th>Severity</th><th>Status</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="note" id="empty" hidden>No incidents match. Clear the search or change the status filter.</p>
+    </section>
+    <section class="panel">
+      <h2>Report an incident</h2>
+      <form id="form">
+        <div><label for="t">Title</label><input id="t" required minlength="3" maxlength="200"></div>
+        <div><label for="d">What is happening?</label><textarea id="d" required minlength="10" maxlength="5000"></textarea></div>
+        <div><label for="l">Location</label><input id="l" maxlength="200"></div>
+        <button type="submit">Submit report</button>
+      </form>
+    </section>
+  </div>
+  <section class="panel analysis" id="ai" hidden aria-live="polite"></section>
+</main>
+<script>
+var incidents=[
+{id:1,title:"Chemical odour near the loading dock",severity:"critical",status:"investigating",location:"Warehouse 4"},
+{id:2,title:"Power outage on the third floor",severity:"medium",status:"open",location:"Office block B"},
+{id:3,title:"Flooding in the basement car park",severity:"high",status:"open",location:"Car park P2"},
+{id:4,title:"Badge reader failure at the east gate",severity:"low",status:"resolved",location:"East gate"},
+{id:5,title:"Smoke alarm triggered, no fire found",severity:"medium",status:"resolved",location:"Lab 12"},
+{id:6,title:"Injured contractor on the roof",severity:"critical",status:"open",location:"Plant roof"}];
+var nextId=7,SEV=["low","medium","high","critical"];
+var SAMPLE={
+critical:{summary:"Sample analysis: a risk to people is likely. Treat as an emergency until a responder confirms otherwise.",emergency:true,steps:["Move people away from the area and keep others out.","Contact professional emergency services now.","Assign one person to meet responders and share what is known.","Record times, names and actions for the incident log."]},
+high:{summary:"Sample analysis: serious disruption with some risk to safety or property.",emergency:false,steps:["Make the area safe and restrict access.","Notify the on-call incident lead.","Start containment and document the damage.","Re-assess severity every 30 minutes."]},
+medium:{summary:"Sample analysis: contained issue that needs attention but no immediate danger is described.",emergency:false,steps:["Confirm nobody is at risk.","Assign an owner and a target time to resolve.","Tell affected people what to expect."]},
+low:{summary:"Sample analysis: minor issue with low risk.",emergency:false,steps:["Log the issue and assign it to the usual team.","Close it once the fix is confirmed."]}};
+function $(i){return document.getElementById(i)}
+function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function color(s){return "var(--"+({low:"low",medium:"med",high:"high",critical:"crit"}[s])+")"}
+function stats(){
+  var s=$("stats");s.textContent="";
+  var d=[["Total",incidents.length,""],["Critical",incidents.filter(function(i){return i.severity=="critical"}).length,"crit"],["Active",incidents.filter(function(i){return i.status!="resolved"}).length,""],["Resolved",incidents.filter(function(i){return i.status=="resolved"}).length,""]];
+  d.forEach(function(x){var b=el("div",null,"stat "+x[2]);b.appendChild(el("b",x[1]));b.appendChild(el("span",x[0]));s.appendChild(b)});
+  var bar=$("bar"),key=$("key");bar.textContent="";key.textContent="";
+  SEV.forEach(function(v){var n=incidents.filter(function(i){return i.severity==v}).length;
+    var seg=el("i");seg.style.width=(n/incidents.length*100)+"%";seg.style.background=color(v);bar.appendChild(seg);
+    var k=el("span",null);var dot=el("span",null,"dot");dot.style.background=color(v);k.appendChild(dot);k.appendChild(el("em",v+" "+n));key.appendChild(k)});
+}
+function rows(){
+  var q=$("q").value.toLowerCase(),st=$("st").value,tb=$("rows");tb.textContent="";
+  var list=incidents.filter(function(i){return i.title.toLowerCase().indexOf(q)>-1&&(!st||i.status==st)});
+  $("empty").hidden=list.length>0;
+  list.forEach(function(i){var tr=el("tr");
+    var td=el("td",i.title);td.appendChild(el("div",i.location||"No location","note"));tr.appendChild(td);
+    var s=el("td");s.appendChild(el("span",i.severity,"sev "+i.severity));tr.appendChild(s);
+    tr.appendChild(el("td",i.status));
+    var a=el("td");var b=el("button","Analyze","ghost");b.onclick=function(){analyze(i)};a.appendChild(b);tr.appendChild(a);tb.appendChild(tr)});
+}
+function analyze(i){
+  var r=SAMPLE[i.severity],box=$("ai");box.hidden=false;box.textContent="";
+  box.appendChild(el("h2","Sample AI analysis: "+i.title));
+  box.appendChild(el("p","This is canned demo text. In the live app this step calls Gemini from the server.","note"));
+  box.appendChild(el("p","Severity: "+i.severity));box.appendChild(el("p",r.summary));
+  if(r.emergency)box.appendChild(el("p","Contact professional emergency services now.","alert"));
+  var ol=el("ol");r.steps.forEach(function(x){ol.appendChild(el("li",x))});box.appendChild(ol);
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("q").oninput=rows;$("st").onchange=rows;
+$("form").onsubmit=function(e){e.preventDefault();
+  incidents.unshift({id:nextId++,title:$("t").value.trim(),severity:"medium",status:"open",location:$("l").value.trim()});
+  $("form").reset();stats();rows();};
+stats();rows();
+</script>
+</body>
+</html>
